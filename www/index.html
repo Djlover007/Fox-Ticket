@@ -187,6 +187,8 @@ body{padding-bottom:110px}
 
 <script>
 var REPO = "Djlover007/Fox-Ticket";
+// Updates kommen aus dem öffentlichen Download-Repo; das Quell-Repo zählt nur, solange es öffentlich ist
+var UPDATE_REPOS = ["Djlover007/Fox-Ticket-Downloads", REPO];
 var $ = function (id) { return document.getElementById(id); };
 var CAP = window.Capacitor;
 var NATIVE = !!(CAP && CAP.nativePromise);
@@ -558,16 +560,26 @@ function installUpdate() {
   }).catch(function (e) { $("updtext").textContent = e.message; });
 }
 
+function latestRelease(repo) {
+  return fetch("https://api.github.com/repos/" + repo + "/releases/latest").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (!d || !d.tag_name) return null;
+    d._repo = repo;
+    return d;
+  }).catch(function () { return null; });
+}
+function tagNum(d) { return parseInt(String(d.tag_name).replace(/\D/g, ""), 10) || 0; }
+
 function checkUpdate() {
   var cur = window.APP_BUILD || 0;
   $("ver").textContent = cur ? "Version 1." + cur : "";
   if (!cur) return;
-  fetch("https://api.github.com/repos/" + REPO + "/releases/latest").then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-    if (!d || !d.tag_name) return;
-    var n = parseInt(String(d.tag_name).replace(/\D/g, ""), 10);
+  Promise.all(UPDATE_REPOS.map(latestRelease)).then(function (list) {
+    var d = list.filter(Boolean).sort(function (x, y) { return tagNum(y) - tagNum(x); })[0];
+    if (!d) return;
+    var n = tagNum(d);
     if (n > cur) {
       var a = (d.assets || []).filter(function (x) { return /\.apk$/i.test(x.name); })[0];
-      UPDATE_URL = a ? a.browser_download_url : "https://github.com/" + REPO + "/releases/latest/download/Fox-Ticket.apk";
+      UPDATE_URL = a ? a.browser_download_url : "https://github.com/" + d._repo + "/releases/latest/download/Fox-Ticket.apk";
       $("updtext").textContent = "Version 1." + n + " verfügbar";
       $("upd").hidden = false;
       installUpdate(); // automatisch starten

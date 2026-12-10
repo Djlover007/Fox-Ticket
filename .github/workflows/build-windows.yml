@@ -12,6 +12,9 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      DOWNLOADS_REPO: Djlover007/Fox-Ticket-Downloads
+      HAS_DOWNLOADS_TOKEN: ${{ secrets.DOWNLOADS_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +40,17 @@ jobs:
       - name: Release veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: win-v${{ github.run_number }}
+          name: Fox Ticket Windows ${{ github.run_number }}
+          prerelease: true
+          files: windows/dist/FoxTicket.exe
+
+      - name: Release im öffentlichen Download-Repo
+        if: env.HAS_DOWNLOADS_TOKEN == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          repository: ${{ env.DOWNLOADS_REPO }}
+          token: ${{ secrets.DOWNLOADS_TOKEN }}
           tag_name: win-v${{ github.run_number }}
           name: Fox Ticket Windows ${{ github.run_number }}
           prerelease: true

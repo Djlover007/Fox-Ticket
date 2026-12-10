@@ -12,6 +12,10 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Öffentliches Download-Repo für Updates (das Quell-Repo wird privat)
+      DOWNLOADS_REPO: Djlover007/Fox-Ticket-Downloads
+      HAS_DOWNLOADS_TOKEN: ${{ secrets.DOWNLOADS_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -71,11 +75,31 @@ jobs:
       - name: APK umbenennen
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Fox-Ticket.apk
 
+      - name: Mit neuem Schlüssel signieren
+        env:
+          FOX_SIGN_PASSWORD: ${{ secrets.FOX_SIGN_PASSWORD }}
+        run: bash signing/fox-sign.sh Fox-Ticket.apk fox-ticket.keystore foxticket123 fox signing/fox-ticket-2026.p12
+
       - name: Release veröffentlichen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           name: Fox Ticket ${{ github.run_number }}
+          files: Fox-Ticket.apk
+
+      - name: Hinweis Download-Repo
+        if: env.HAS_DOWNLOADS_TOKEN != 'true'
+        run: echo "::warning::Secret DOWNLOADS_TOKEN fehlt – Update nur im Quell-Repo veröffentlicht, nicht in $DOWNLOADS_REPO."
+
+      - name: Release im öffentlichen Download-Repo
+        if: env.HAS_DOWNLOADS_TOKEN == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          repository: ${{ env.DOWNLOADS_REPO }}
+          token: ${{ secrets.DOWNLOADS_TOKEN }}
+          tag_name: v${{ github.run_number }}
+          name: Fox Ticket ${{ github.run_number }}
+          make_latest: true
           files: Fox-Ticket.apk
 
       - name: APK auch als Artifact ablegen

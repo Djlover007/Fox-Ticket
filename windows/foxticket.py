@@ -30,6 +30,8 @@ except Exception:  # noqa: BLE001
 
 APP_NAME = "Fox Ticket"
 REPO = "Djlover007/Fox-Ticket"
+# Updates kommen aus dem öffentlichen Download-Repo; das Quell-Repo zählt nur, solange es öffentlich ist
+UPDATE_REPOS = ["Djlover007/Fox-Ticket-Downloads", REPO]
 ICON = engine.resource("fox.ico")
 INTERVALS = {"2 Minuten": 2, "5 Minuten": 5, "10 Minuten": 10, "15 Minuten": 15, "30 Minuten": 30}
 
@@ -560,8 +562,13 @@ class App:
         if not BUILD:
             return
         try:
-            req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/releases?per_page=30", headers={"User-Agent": "FoxTicket"})
-            rels = json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+            rels = []
+            for repo in UPDATE_REPOS:
+                try:
+                    req = urllib.request.Request(f"https://api.github.com/repos/{repo}/releases?per_page=30", headers={"User-Agent": "FoxTicket"})
+                    rels += json.loads(urllib.request.urlopen(req, timeout=20).read().decode())
+                except Exception:  # noqa: BLE001 – Repo privat oder noch nicht angelegt
+                    continue
             best = None
             for r in rels:
                 tag = r.get("tag_name", "")
