@@ -620,4 +620,6 @@ class App:
 
 
 if __name__ == "__main__":
-    App().run()
+    import fox_lizenz
+    if fox_lizenz.gate("ticket", "Fox Ticket", engine.APP_DIR):
+        App().run()

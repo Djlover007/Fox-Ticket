@@ -29,6 +29,10 @@ jobs:
         shell: bash
         run: echo "BUILD = ${{ github.run_number }}" > windows/version.py
 
+      - name: Lizenzabfrage testen
+        working-directory: windows
+        run: python -X utf8 -c "import fox_lizenz; fox_lizenz.selbsttest()"
+
       - name: EXE bauen
         working-directory: windows
         run: pyinstaller --onefile --noconsole --name FoxTicket --icon fox.ico --add-data "cart.js;." --add-data "login.js;." --add-data "fox.ico;." --collect-all playwright --collect-all winotify --hidden-import pystray._win32 foxticket.py
